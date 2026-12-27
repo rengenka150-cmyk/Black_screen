@@ -79,6 +79,7 @@ public class ExampleModClient implements ClientModInitializer {
                         blockOutline(g, w, h, delta.getGameTimeDeltaPartialTick(true));
                     }
                     if (lids >= 1 && outline) crosshair(g);
+                    if (lids >= 1) sense(g, w, h);
                 });
     }
 
@@ -119,7 +120,51 @@ public class ExampleModClient implements ClientModInitializer {
             }
         }
     }
+    private static void sense(GuiGraphicsExtractor g, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        for (net.minecraft.client.player.AbstractClientPlayer other : mc.level.players()) {
+            if (other == mc.player || other.isInvisible() || other.isSpectator()) continue;
+            float dist = mc.player.distanceTo(other);
+            if (dist > 2f || !mc.player.hasLineOfSight(other)) continue;
 
+            double dx = other.getX() - mc.player.getX();
+            double dz = other.getZ() - mc.player.getZ();
+            double rel = Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot();
+            rel = ((rel % 360) + 540) % 360 - 180;
+            int side = Math.abs(rel) <= 45 ? 0 : Math.abs(rel) >= 135 ? 2 : rel > 0 ? 1 : 3;
+
+            float strength = 1f - dist / 3f;
+            for (int i = 0; i < 20; i++) {
+                int c = ((int) (strength * 90 * (1 - i / 20f)) << 24) | 0xFFFFFF;
+                int a = i * 3, b = a + 3;
+                if (side == 0) g.fill(0, a, w, b, c);
+                if (side == 2) g.fill(0, h - b, w, h - a, c);
+                if (side == 1) g.fill(w - b, 0, w - a, h, c);
+                if (side == 3) g.fill(a, 0, b, h, c);
+            }
+
+            if (dist > 1.2f) continue;
+            int x = side == 1 ? w * 4 / 5 : side == 3 ? w / 5 : w / 2;
+            int y = side == 2 ? h - 80 : h / 2 - 40;
+            Identifier skin = other.getSkin().body().texturePath();
+            part(g, skin, x - 8, y, 8, 8, 8, 8);
+            part(g, skin, x - 8, y, 40, 8, 8, 8);
+            part(g, skin, x - 8, y + 16, 20, 20, 8, 12);
+            part(g, skin, x - 16, y + 16, 44, 20, 4, 12);
+            part(g, skin, x + 8, y + 16, 36, 52, 4, 12);
+            part(g, skin, x - 8, y + 40, 4, 20, 4, 12);
+            part(g, skin, x, y + 40, 20, 52, 4, 12);
+            g.centeredText(mc.font, other.getName().getString(), x, y - 12, 0xCCFFFFFF);
+        }
+    }
+
+    // кусок скина, увеличенный в 2 раза и полупрозрачный
+    private static void part(GuiGraphicsExtractor g, Identifier skin,
+                             int x, int y, int u, int v, int pw, int ph) {
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, skin,
+                x, y, u, v, pw * 2, ph * 2, pw, ph, 64, 64, 0x60FFFFFF);
+    }
     private static void stars(GuiGraphicsExtractor g, int w, int h) {
         double t = (System.currentTimeMillis() % 1000000) / 1000.0;
         for (int i = 0; i < 40; i++) {
