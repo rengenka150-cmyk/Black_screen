@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Black Screen",
   "environment": "client",
+  "mixins": ["black_screen.mixins.json"],
   "entrypoints": {
     "client": ["com.example.client.ExampleModClient"]
   },
