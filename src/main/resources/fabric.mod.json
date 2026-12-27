@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "modid",
+  "id": "black_screen",
   "version": "${version}",
   "name": "Black Screen",
   "environment": "client",
