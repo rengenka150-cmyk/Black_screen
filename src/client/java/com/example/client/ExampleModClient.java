@@ -94,10 +94,17 @@ public class ExampleModClient implements ClientModInitializer {
     }
 
     // изогнутые веки в форме глаза
-    private static void drawLids(GuiGraphicsExtractor g, int w, int h) {
+        private static long fullAt = 0;
+        private static void drawLids(GuiGraphicsExtractor g, int w, int h) {
         if (lids >= 1) {
-            return;   // дальше темноту делает туман (FogMixin)
+            long now = System.currentTimeMillis();
+            if (fullAt == 0) fullAt = now;
+            float t = Math.max(0f, Math.min(1f, (now - fullAt - 200) / 800f));
+            int alpha = (int) ((1 - t) * 255);
+            if (alpha > 0) g.fill(0, 0, w, h, alpha << 24);
+            return;
         }
+        fullAt = 0;
         float p = lids * lids * (3 - 2 * lids);
         for (int x = 0; x < w; x += 2) {
             double u = (x - w / 2.0) / (w / 2.0);
