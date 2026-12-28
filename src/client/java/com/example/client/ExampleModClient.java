@@ -87,7 +87,6 @@ public class ExampleModClient implements ClientModInitializer {
                     int w = g.guiWidth();
                     int h = g.guiHeight();
                     animate();
-                    if (lids == 0) mood(g, w, h);
                     if (lids > 0) drawLids(g, w, h);
                     if (lids >= 1) stars(g, w, h);
                     if (outline && (lids == 0 || lids >= 1)) {
