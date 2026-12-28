@@ -61,6 +61,20 @@ public class ExampleModClient implements ClientModInitializer {
                 black = false;
                 lids = 0;
             }
+                        if (client.player != null && client.level != null && client.player.tickCount % 4 == 0) {
+                var p = client.player;
+                double yaw = Math.toRadians(p.getYRot());
+                boolean edge = p.tickCount % 12 == 0;
+                double forward = edge ? 1.0 : -0.8;
+                double side = (Math.random() < 0.5 ? -1 : 1)
+                        * (edge ? 1.3 : Math.random() * 0.6);
+                double x = p.getX() - Math.sin(yaw) * forward - Math.cos(yaw) * side;
+                double z = p.getZ() + Math.cos(yaw) * forward - Math.sin(yaw) * side;
+                double y = p.getY() + 0.6 + Math.random();
+                // для нот первое число задаёт цвет
+                client.level.addParticle(net.minecraft.core.particles.ParticleTypes.NOTE,
+                        x, y, z, Math.random(), 0, 0);
+                        }
         });
 
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR,
