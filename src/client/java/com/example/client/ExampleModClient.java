@@ -87,6 +87,7 @@ public class ExampleModClient implements ClientModInitializer {
                     int w = g.guiWidth();
                     int h = g.guiHeight();
                     animate();
+                    if (lids == 0) mood(g, w, h);
                     if (lids > 0) drawLids(g, w, h);
                     if (lids >= 1) stars(g, w, h);
                     if (outline && (lids == 0 || lids >= 1)) {
@@ -142,7 +143,74 @@ public class ExampleModClient implements ClientModInitializer {
     public static boolean isDark() {
         return black && lids >= 1;
     }
+    private static float wet = 0, frost = 0, heat = 0;
+    private static long lastBeat = 0;
 
+    private static float ease(float now, boolean on) {
+        return Math.max(0, Math.min(1, now + (on ? 0.01f : -0.004f)));
+    }
+
+    private static void edges(GuiGraphicsExtractor g, int w, int h, int rgb, float power) {
+        int step = Math.max(1, h / 60);
+        for (int i = 0; i < 14; i++) {
+            int c = ((int) (power * 130 * (1 - i / 14f)) << 24) | rgb;
+            int a = i * step, b = a + step;
+            g.fill(a, a, w - a, b, c);
+            g.fill(a, h - b, w - a, h - a, c);
+            g.fill(a, b, b, h - b, c);
+            g.fill(w - b, b, w - a, h - b, c);
+        }
+    }
+
+    private static void mood(GuiGraphicsExtractor g, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        var p = mc.player;
+        float temp = mc.level.getBiome(p.blockPosition()).value().getBaseTemperature();
+        wet = ease(wet, p.isInWaterOrRain() && !p.isUnderWater() && temp >= 0.15f);
+        frost = ease(frost, temp < 0.15f);
+        heat = ease(heat, temp >= 1.8f);
+        double t = (System.currentTimeMillis() % 1000000) / 1000.0;
+
+        if (frost > 0) {
+            edges(g, w, h, 0xCCEEFF, frost);
+            for (int i = 0; i < 120; i++) {
+                int depth = (int) ((i * 0.754878 % 1) * h / 8);
+                int x = (int) ((i * 0.618034 % 1) * w);
+                int y = i % 2 == 0 ? depth : h - depth;
+                int c = ((int) (frost * 150) << 24) | 0xFFFFFF;
+                g.fill(x - 2, y, x + 3, y + 1, c);
+                g.fill(x, y - 2, x + 1, y + 3, c);
+            }
+        }
+
+        if (wet > 0) {
+            for (int i = 0; i < 22; i++) {
+                int x = (int) ((i * 0.618034 % 1) * w);
+                int y = (int) (((t * (0.05 + i % 5 * 0.03) + i * 0.37) % 1) * h);
+                g.fill(x, y - 10, x + 1, y, ((int) (wet * 50) << 24) | 0xAADDFF);
+                g.fill(x - 1, y, x + 2, y + 4, ((int) (wet * 130) << 24) | 0xAADDFF);
+            }
+        }
+
+        if (heat > 0) {
+            edges(g, w, h, 0xFF8822, heat * 0.5f);
+            for (int i = 0; i < 6; i++) {
+                int y = h - (int) (((t * 0.08 + i / 6.0) % 1) * h / 2);
+                int shift = (int) (Math.sin(t * 3 + i) * 12);
+                g.fill(shift, y, w + shift, y + 2, ((int) (heat * 18) << 24) | 0xFFCC88);
+            }
+        }
+
+        if (p.getHealth() <= 6 && p.getHealth() > 0 && !p.isCreative() && !p.isSpectator()) {
+            long now = System.currentTimeMillis();
+            if (now - lastBeat >= 900) {
+                lastBeat = now;
+                p.playSound(net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 0.8f, 1f);
+            }
+            edges(g, w, h, 0xAA0000, 1f - (now - lastBeat) / 900f * 0.7f);
+        }
+    }
     private static void stars(GuiGraphicsExtractor g, int w, int h) {
         double t = (System.currentTimeMillis() % 1000000) / 1000.0;
         for (int i = 0; i < 40; i++) {
